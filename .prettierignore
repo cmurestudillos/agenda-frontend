@@ -1,0 +1,17 @@
+# Directorios compilados
+/dist
+/build
+/coverage
+
+# Node
+/node_modules
+
+# Archivos generados
+*.min.js
+*.min.css
+
+# Lockfiles
+pnpm-lock.yaml
+
+# Otros
+*.md

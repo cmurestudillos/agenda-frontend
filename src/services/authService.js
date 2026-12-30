@@ -23,6 +23,11 @@ const authService = {
 
   // Cerrar sesión
   logout() {
+    const token = localStorage.getItem('token');
+    if (token) {
+      // Invalida el token en el servidor; la sesión local se cierra aunque falle
+      api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('user');
   },
@@ -39,6 +44,13 @@ const authService = {
     if (response.data.data) {
       localStorage.setItem('user', JSON.stringify(response.data.data));
     }
+    return response.data;
+  },
+
+  // Cambiar contraseña: el servidor invalida los tokens anteriores y devuelve uno nuevo
+  async cambiarPassword(datos) {
+    const response = await api.put('/auth/password', datos);
+    localStorage.setItem('token', response.data.data.token);
     return response.data;
   },
 

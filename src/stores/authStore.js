@@ -84,6 +84,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   *
+   * @param datos
+   */
+  async function cambiarPassword(datos) {
+    const response = await authService.cambiarPassword(datos);
+    token.value = response.data.token;
+    return response;
+  }
+
   return {
     // State
     user,
@@ -100,5 +110,6 @@ export const useAuthStore = defineStore('auth', () => {
     registro,
     logout,
     actualizarPerfil,
+    cambiarPassword,
   };
 });

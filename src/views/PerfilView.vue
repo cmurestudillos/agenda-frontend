@@ -37,9 +37,66 @@
               <small v-if="errors.email" class="p-error">{{ errors.email }}</small>
             </div>
 
+            <div v-if="emailCambiado" class="field">
+              <label for="passwordActual">Contraseña actual</label>
+              <InputText
+                id="passwordActual"
+                v-model="form.passwordActual"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Necesaria para cambiar el email"
+                class="w-full"
+                :class="{ 'p-invalid': errors.passwordActual }" />
+              <small v-if="errors.passwordActual" class="p-error">{{ errors.passwordActual }}</small>
+            </div>
+
             <div class="form-actions">
               <Button label="Volver" icon="pi pi-arrow-left" outlined @click="router.push('/')" />
               <Button type="submit" label="Actualizar" icon="pi pi-check" :loading="loading" />
+            </div>
+          </form>
+
+          <form class="password-form" @submit.prevent="cambiarPassword">
+            <h2>Cambiar contraseña</h2>
+
+            <div class="field">
+              <label for="actual">Contraseña actual</label>
+              <InputText
+                id="actual"
+                v-model="formPassword.actual"
+                type="password"
+                autocomplete="current-password"
+                class="w-full"
+                :class="{ 'p-invalid': errorsPassword.actual }" />
+              <small v-if="errorsPassword.actual" class="p-error">{{ errorsPassword.actual }}</small>
+            </div>
+
+            <div class="field">
+              <label for="nueva">Contraseña nueva (mínimo 10 caracteres)</label>
+              <InputText
+                id="nueva"
+                v-model="formPassword.nueva"
+                type="password"
+                autocomplete="new-password"
+                class="w-full"
+                :class="{ 'p-invalid': errorsPassword.nueva }" />
+              <small v-if="errorsPassword.nueva" class="p-error">{{ errorsPassword.nueva }}</small>
+            </div>
+
+            <div class="field">
+              <label for="repetida">Repite la contraseña nueva</label>
+              <InputText
+                id="repetida"
+                v-model="formPassword.repetida"
+                type="password"
+                autocomplete="new-password"
+                class="w-full"
+                :class="{ 'p-invalid': errorsPassword.repetida }" />
+              <small v-if="errorsPassword.repetida" class="p-error">{{ errorsPassword.repetida }}</small>
+            </div>
+
+            <div class="form-actions">
+              <Button type="submit" label="Cambiar contraseña" icon="pi pi-lock" :loading="loadingPassword" />
             </div>
           </form>
         </template>
@@ -53,6 +110,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useAuthStore } from '@/stores/authStore';
+import { errorPasswordNueva } from '@/utils/password';
 import AppNavbar from '@/components/AppNavbar.vue';
 import Card from 'primevue/card';
 import Avatar from 'primevue/avatar';
@@ -66,14 +124,20 @@ const authStore = useAuthStore();
 const form = ref({
   nombre: '',
   email: '',
+  passwordActual: '',
 });
 
 const errors = ref({});
 const loading = ref(false);
 
+const formPassword = ref({ actual: '', nueva: '', repetida: '' });
+const errorsPassword = ref({});
+const loadingPassword = ref(false);
+
 const userName = computed(() => authStore.userName);
 const userEmail = computed(() => authStore.userEmail);
 const userAvatar = computed(() => authStore.userAvatar);
+const emailCambiado = computed(() => form.value.email.trim().toLowerCase() !== userEmail.value.toLowerCase());
 
 onMounted(() => {
   form.value.nombre = authStore.userName;
@@ -97,6 +161,11 @@ const validarFormulario = () => {
     valido = false;
   }
 
+  if (emailCambiado.value && !form.value.passwordActual) {
+    errors.value.passwordActual = 'Introduce tu contraseña actual para cambiar el email';
+    valido = false;
+  }
+
   return valido;
 };
 
@@ -105,7 +174,10 @@ const actualizarPerfil = async () => {
 
   loading.value = true;
   try {
-    await authStore.actualizarPerfil(form.value);
+    const { nombre, email, passwordActual } = form.value;
+    await authStore.actualizarPerfil(emailCambiado.value ? { nombre, email, passwordActual } : { nombre });
+    form.value.email = authStore.userEmail;
+    form.value.passwordActual = '';
     toast.add({
       severity: 'success',
       summary: 'Éxito',
@@ -121,6 +193,41 @@ const actualizarPerfil = async () => {
     });
   } finally {
     loading.value = false;
+  }
+};
+
+const cambiarPassword = async () => {
+  const { actual, nueva, repetida } = formPassword.value;
+  errorsPassword.value = {
+    actual: actual ? '' : 'Introduce tu contraseña actual',
+    nueva: errorPasswordNueva(nueva),
+    repetida: nueva === repetida ? '' : 'Las contraseñas no coinciden',
+  };
+  if (Object.values(errorsPassword.value).some(Boolean)) return;
+
+  loadingPassword.value = true;
+  try {
+    await authStore.cambiarPassword({ passwordActual: actual, passwordNueva: nueva });
+    formPassword.value = { actual: '', nueva: '', repetida: '' };
+    toast.add({
+      severity: 'success',
+      summary: 'Éxito',
+      detail: 'Contraseña actualizada. Se han cerrado las demás sesiones',
+      life: 3000,
+    });
+  } catch (error) {
+    // Sin respuesta no se sabe si el servidor llegó a guardar el cambio
+    const sinRespuesta = !error.response;
+    toast.add({
+      severity: sinRespuesta ? 'warn' : 'error',
+      summary: sinRespuesta ? 'Sin confirmación' : 'Error',
+      detail: sinRespuesta
+        ? 'Puede que la contraseña se haya cambiado. Si se cierra la sesión, entra con la nueva y, si no funciona, con la anterior'
+        : error.response.data?.error || 'Error al cambiar la contraseña',
+      life: sinRespuesta ? 12000 : 4000,
+    });
+  } finally {
+    loadingPassword.value = false;
   }
 };
 </script>
@@ -177,6 +284,16 @@ const actualizarPerfil = async () => {
     font-size: 0.875rem;
     margin-top: 0.25rem;
     display: block;
+  }
+}
+
+.password-form {
+  margin-top: 2.5rem;
+
+  h2 {
+    margin-bottom: 1.5rem;
+    font-size: 1.25rem;
+    color: var(--text-primary);
   }
 }
 

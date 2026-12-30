@@ -43,12 +43,12 @@ pnpm install
 
 ### 3. Configurar variables de entorno
 
-Crea un archivo `.env` en la raíz del frontend:
+Crea un archivo `.env` en la raíz del frontend (puedes copiar `env.example`):
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
-**Para producción:**
+**Para producción** (en Vercel, Project Settings → Environment Variables; `.env` no se sube a git):
 ```env
 VITE_API_URL=https://agenda-service-omega.vercel.app/api
 ```

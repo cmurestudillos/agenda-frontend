@@ -31,12 +31,21 @@ api.interceptors.response.use(
     if (error.response) {
       // El servidor respondió con un código de error
       switch (error.response.status) {
-        case 401:
+        case 401: {
+          // Credenciales incorrectas: la vista de login muestra el error
+          if (error.config.url === '/auth/login') break;
+
+          // Si la petición llevaba un token que ya no es el guardado (por ejemplo,
+          // la de cerrar sesión), su 401 no afecta a la sesión actual
+          const enviado = error.config.headers.Authorization;
+          if (enviado && enviado !== `Bearer ${localStorage.getItem('token')}`) break;
+
           // Token inválido o expirado
           localStorage.removeItem('token');
           localStorage.removeItem('user');
           window.location.href = '/login';
           break;
+        }
         case 403:
           console.error('No tienes permisos para realizar esta acción');
           break;

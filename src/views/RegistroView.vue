@@ -44,7 +44,7 @@
             medium-label="Media"
             strong-label="Fuerte">
             <template #footer>
-              <p class="password-hint">Mínimo 6 caracteres</p>
+              <p class="password-hint">Mínimo 10 caracteres</p>
             </template>
           </Password>
           <small v-if="errors.password" class="p-error">{{ errors.password }}</small>
@@ -66,6 +66,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useAuthStore } from '@/stores/authStore';
+import { errorPasswordNueva } from '@/utils/password';
 import AuthLayout from '@/components/AuthLayout.vue';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
@@ -104,11 +105,9 @@ const validarFormulario = () => {
     valido = false;
   }
 
-  if (!form.value.password) {
-    errors.value.password = 'La contraseña es obligatoria';
-    valido = false;
-  } else if (form.value.password.length < 6) {
-    errors.value.password = 'La contraseña debe tener al menos 6 caracteres';
+  const errorPassword = errorPasswordNueva(form.value.password);
+  if (errorPassword) {
+    errors.value.password = errorPassword;
     valido = false;
   }
 

@@ -216,11 +216,15 @@ const cambiarPassword = async () => {
       life: 3000,
     });
   } catch (error) {
+    // Sin respuesta no se sabe si el servidor llegó a guardar el cambio
+    const sinRespuesta = !error.response;
     toast.add({
-      severity: 'error',
-      summary: 'Error',
-      detail: error.response?.data?.error || 'Error al cambiar la contraseña',
-      life: 4000,
+      severity: sinRespuesta ? 'warn' : 'error',
+      summary: sinRespuesta ? 'Sin confirmación' : 'Error',
+      detail: sinRespuesta
+        ? 'Puede que la contraseña se haya cambiado. Si se cierra la sesión, entra con la nueva y, si no funciona, con la anterior'
+        : error.response.data?.error || 'Error al cambiar la contraseña',
+      life: sinRespuesta ? 12000 : 4000,
     });
   } finally {
     loadingPassword.value = false;

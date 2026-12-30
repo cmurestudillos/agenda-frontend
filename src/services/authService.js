@@ -1,5 +1,8 @@
 import api from './api';
 
+// Cierre de sesión en curso en el servidor
+let logoutPendiente = Promise.resolve();
+
 const authService = {
   // Registrar nuevo usuario
   async registro(datos) {
@@ -13,6 +16,9 @@ const authService = {
 
   // Iniciar sesión
   async login(credenciales) {
+    // El logout invalida todos los tokens emitidos: si terminase después del login,
+    // también invalidaría el nuevo
+    await logoutPendiente;
     const response = await api.post('/auth/login', credenciales);
     if (response.data.data.token) {
       localStorage.setItem('token', response.data.data.token);
@@ -26,7 +32,9 @@ const authService = {
     const token = localStorage.getItem('token');
     if (token) {
       // Invalida el token en el servidor; la sesión local se cierra aunque falle
-      api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+      logoutPendiente = api
+        .post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` }, timeout: 5000 })
+        .catch(() => {});
     }
     localStorage.removeItem('token');
     localStorage.removeItem('user');
